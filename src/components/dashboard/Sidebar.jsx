@@ -3,24 +3,21 @@ import {
   UtensilsCrossed,
   CalendarDays,
   Heart,
-  Bot,
-  Settings,
+  SlidersHorizontal,
   LogOut,
 } from "lucide-react";
-
 import { NavLink, useNavigate } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Sidebar() {
   const navigate = useNavigate();
+  const { signOut } = useAuth();
+
   const handleLogout = async () => {
-  const { error } = await supabase.auth.signOut();
-    if (error) {
-        alert(error.message);
-        return;
-    }
+    await signOut();
     navigate("/login");
-    };
+  };
+
   const menu = [
     {
       name: "Dashboard",
@@ -43,29 +40,28 @@ export default function Sidebar() {
       path: "/favorites",
     },
     {
-      name: "AI Assistant",
-      icon: <Bot size={20} />,
-      path: "/assistant",
-    },
-    {
-      name: "Settings",
-      icon: <Settings size={20} />,
-      path: "/settings",
+      name: "Preferences",
+      icon: <SlidersHorizontal size={20} />,
+      path: "/food-preferences",
     },
   ];
-   return (
-    <aside className="w-72 bg-slate-900 border-r border-slate-800 p-6 flex flex-col">
 
-      <h1 className="text-3xl font-bold text-emerald-400">
-        RestaurantHub
-      </h1>
-
-      <p className="text-slate-400 mt-2">
-        Customer Portal
-      </p>
+  return (
+    <aside className="w-72 bg-slate-900 border-r border-slate-800 p-6 flex flex-col shrink-0">
+      <button
+        type="button"
+        onClick={() => navigate("/")}
+        className="text-left"
+      >
+        <h1 className="text-3xl font-bold text-emerald-400">
+          RestaurantHub
+        </h1>
+        <p className="text-slate-400 mt-2">
+          Customer Portal
+        </p>
+      </button>
 
       <div className="mt-12 space-y-3">
-
         {menu.map((item) => (
           <NavLink
             key={item.name}
@@ -82,17 +78,16 @@ export default function Sidebar() {
             {item.name}
           </NavLink>
         ))}
-
       </div>
 
       <button
-  onClick={handleLogout}
-  className="mt-auto flex items-center gap-3 text-red-400 hover:text-red-300"
->
+        type="button"
+        onClick={handleLogout}
+        className="mt-auto flex items-center gap-3 text-red-400 hover:text-red-300 pt-6"
+      >
         <LogOut size={20} />
         Logout
       </button>
-
     </aside>
   );
 }

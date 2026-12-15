@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function FoodPreferences() {
   const navigate = useNavigate();
+  const { user, profile, authReady, updateUserPreferences } = useAuth();
 
   const cuisines = [
     "Indian",
@@ -28,32 +30,45 @@ export default function FoodPreferences() {
     "Non-Vegetarian",
   ];
 
-  const [selectedCuisine, setSelectedCuisine] = useState([]);
-  const [selectedDiet, setSelectedDiet] = useState([]);
+  const [draftCuisine, setDraftCuisine] = useState(null);
+  const [draftDiet, setDraftDiet] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const selectedCuisine = draftCuisine ?? (profile?.favoriteCuisines || []);
+  const selectedDiet = draftDiet ?? (profile?.dietaryPreferences || []);
 
   const toggleCuisine = (item) => {
-    setSelectedCuisine((prev) =>
-      prev.includes(item)
-        ? prev.filter((i) => i !== item)
-        : [...prev, item]
+    setDraftCuisine(
+      selectedCuisine.includes(item)
+        ? selectedCuisine.filter((i) => i !== item)
+        : [...selectedCuisine, item]
     );
   };
 
   const toggleDiet = (item) => {
-    setSelectedDiet((prev) =>
-      prev.includes(item)
-        ? prev.filter((i) => i !== item)
-        : [...prev, item]
+    setDraftDiet(
+      selectedDiet.includes(item)
+        ? selectedDiet.filter((i) => i !== item)
+        : [...selectedDiet, item]
     );
   };
 
-  const handleContinue = () => {
-    // Later:
-    // Save selectedCuisine & selectedDiet to Supabase
-    console.log("Selected Cuisines:", selectedCuisine);
-    console.log("Selected Diet:", selectedDiet);
-
-    navigate("/customer-dashboard");
+  const handleContinue = async () => {
+    setErrorMsg("");
+    if (!authReady || !user) {
+      navigate("/login");
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateUserPreferences(selectedCuisine, selectedDiet);
+      navigate("/customer-dashboard");
+    } catch (err) {
+      setErrorMsg(err?.message || "Failed to save preferences.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSkip = () => {
@@ -61,18 +76,22 @@ export default function FoodPreferences() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center px-5">
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center px-5 py-10">
       <div className="bg-slate-900 w-full max-w-4xl rounded-3xl p-10 border border-slate-700 shadow-xl">
-
         <h1 className="text-4xl font-bold text-white text-center">
           Tell us what you love 🍽️
         </h1>
 
         <p className="text-slate-400 text-center mt-3">
-          This helps us recommend restaurants and dishes you'll enjoy.
+          This helps us highlight restaurants and dishes you&apos;ll enjoy.
         </p>
 
-        {/* Favorite Cuisines */}
+        {errorMsg && (
+          <div className="mt-6 bg-red-500/15 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 text-sm">
+            {errorMsg}
+          </div>
+        )}
+
         <div className="mt-10">
           <h2 className="text-white text-2xl font-semibold mb-5">
             Favorite Cuisines
@@ -96,7 +115,6 @@ export default function FoodPreferences() {
           </div>
         </div>
 
-        {/* Dietary Preference */}
         <div className="mt-10">
           <h2 className="text-white text-2xl font-semibold mb-5">
             Dietary Preference
@@ -120,22 +138,22 @@ export default function FoodPreferences() {
           </div>
         </div>
 
-        {/* Buttons */}
         <div className="flex justify-between mt-12">
           <button
             type="button"
             onClick={handleSkip}
             className="px-8 py-3 rounded-xl border border-slate-600 text-slate-300 hover:bg-slate-800 transition"
           >
-            Skip
+            Back to Dashboard
           </button>
 
           <button
             type="button"
+            disabled={saving}
             onClick={handleContinue}
-            className="px-8 py-3 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 transition"
+            className="px-8 py-3 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 disabled:opacity-60 transition font-semibold"
           >
-            Continue
+            {saving ? "Saving..." : "Save & Continue"}
           </button>
         </div>
       </div>

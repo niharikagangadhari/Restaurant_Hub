@@ -1,0 +1,524 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile, account type, and dietary preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["customer", "restaurant"]
+        },
+        "favoriteCuisines": {
+          "type": "array"
+        },
+        "dietaryPreferences": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "accountType", "createdAt", "updatedAt"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Public restaurant storefront listing without private owner PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "pincode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "cuisines": {
+          "type": "array"
+        },
+        "diningOptions": {
+          "type": "array"
+        },
+        "openingTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "closingTime": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "averageCost": {
+          "type": "number"
+        },
+        "tables": {
+          "type": "number"
+        },
+        "amenities": {
+          "type": "array"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rating": {
+          "type": "number"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "restaurantName",
+        "address",
+        "city",
+        "cuisines",
+        "tables",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RestaurantPrivateContact": {
+      "title": "RestaurantPrivateContact",
+      "description": "Private owner contact details for a restaurant (PII isolated).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "businessEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "ownerName", "businessEmail", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A menu dish belonging to a specific restaurant.",
+      "type": "object",
+      "properties": {
+        "restaurantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "price": {
+          "type": "number"
+        },
+        "prepTime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isVeg": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "restaurantId",
+        "itemName",
+        "category",
+        "price",
+        "isVeg",
+        "available",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Private employee record belonging to a restaurant.",
+      "type": "object",
+      "properties": {
+        "restaurantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Manager", "Chef", "Waiter", "Cashier", "Cleaner", "Maintenance"]
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["Morning", "Evening", "Night"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Inactive"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "restaurantId",
+        "ownerId",
+        "name",
+        "email",
+        "role",
+        "shift",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Table reservation linking a customer and a restaurant.",
+      "type": "object",
+      "properties": {
+        "restaurantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantOwnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "restaurantAddress": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "restaurantImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30
+        },
+        "reservationDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "reservationTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "guests": {
+          "type": "number"
+        },
+        "specialRequest": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Accepted", "Rejected", "Completed", "Cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "restaurantId",
+        "restaurantOwnerId",
+        "restaurantName",
+        "customerId",
+        "customerName",
+        "customerPhone",
+        "reservationDate",
+        "reservationTime",
+        "guests",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Restaurant order record.",
+      "type": "object",
+      "properties": {
+        "restaurantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantOwnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "tableNumber": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "itemsSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Preparing", "Ready", "Completed", "Cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Paid"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "restaurantId",
+        "restaurantOwnerId",
+        "restaurantName",
+        "customerId",
+        "customerName",
+        "total",
+        "status",
+        "paymentStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "A customer's bookmarked favorite restaurant.",
+      "type": "object",
+      "properties": {
+        "restaurantId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "restaurantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cuisine": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["restaurantId", "restaurantName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile, account type, and food preferences."
+    },
+    "/users/{userId}/favorites/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "Customer's saved favorite restaurants."
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Public restaurant directory listing."
+    },
+    "/restaurants/{restaurantId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/RestaurantPrivateContact" },
+      "description": "Private restaurant owner contact details isolated from public reads."
+    },
+    "/restaurants/{restaurantId}/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu items belonging to a restaurant."
+    },
+    "/restaurants/{restaurantId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Private staff directory belonging to a restaurant."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Table reservations linking customers and restaurant owners."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Orders linking customers and restaurant owners."
+    }
+  }
+}

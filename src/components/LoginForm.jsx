@@ -1,213 +1,109 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../lib/supabase";
-
-import {
-  FaGoogle,
-  FaMicrosoft,
-} from "react-icons/fa";
-
-import {
-  Eye,
-  EyeOff,
-  Mail,
-  Lock,
-} from "lucide-react";
+import { FaGoogle } from "react-icons/fa";
+import { Store, User } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { getMyRestaurant } from "../lib/restaurants";
 
 export default function LoginForm() {
   const navigate = useNavigate();
-
-  const [showPassword, setShowPassword] = useState(false);
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
+  const { signInWithGoogle } = useAuth();
+  const [selectedPortal, setSelectedPortal] = useState("auto");
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-
+  async function handleGoogleLogin() {
+    setErrorMsg("");
     setLoading(true);
+    try {
+      const preferred =
+        selectedPortal === "auto" ? null : selectedPortal;
+      const { user, profile } = await signInWithGoogle(preferred);
 
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-    setLoading(false);
-
-    if (error) {
-      alert(error.message);
-      return;
+      if (profile?.accountType === "restaurant") {
+        const myRestaurant = await getMyRestaurant(user.uid);
+        navigate(myRestaurant ? "/restaurant-dashboard" : "/restaurant-info");
+      } else {
+        navigate("/customer-dashboard");
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || "Failed to sign in with Google.");
+    } finally {
+      setLoading(false);
     }
-
-    const role = data.user?.user_metadata?.role;
-
-    if (!role) {
-      alert("Your account role could not be identified.");
-      return;
-    }
-
-    if (role === "customer") {
-      navigate("/customer-dashboard");
-    } else if (role === "restaurant") {
-      navigate("/restaurant-info");
-    } else {
-      alert("Invalid account type.");
-    }
-  };
+  }
 
   return (
     <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-10">
-
       <h1 className="text-4xl font-bold text-white text-center">
         RestaurantHub
       </h1>
 
       <p className="text-center text-gray-400 mt-3 mb-8">
-        Welcome back 👋
+        Sign in to access your portal
       </p>
 
-      <form onSubmit={handleLogin} className="space-y-6">
-
-        {/* Email */}
-
-        <div>
-
-          <label className="text-gray-300">
-            Email
-          </label>
-
-          <div className="mt-2 flex items-center bg-slate-800 rounded-xl px-4">
-
-            <Mail className="text-gray-400" />
-
-            <input
-              type="email"
-              placeholder="Enter your email"
-              className="bg-transparent w-full p-4 outline-none text-white"
-              value={email}
-              onChange={(e) =>
-                setEmail(e.target.value)
-              }
-              required
-            />
-
-          </div>
-
+      {errorMsg && (
+        <div className="mb-6 bg-red-500/15 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 text-sm">
+          {errorMsg}
         </div>
+      )}
 
-        {/* Password */}
-
-        <div>
-
-          <label className="text-gray-300">
-            Password
-          </label>
-
-          <div className="mt-2 flex items-center bg-slate-800 rounded-xl px-4">
-
-            <Lock className="text-gray-400" />
-
-            <input
-              type={
-                showPassword
-                  ? "text"
-                  : "password"
-              }
-              placeholder="Password"
-              className="bg-transparent w-full p-4 outline-none text-white"
-              value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
-              required
-            />
-
-            <button
-              type="button"
-              onClick={() =>
-                setShowPassword(!showPassword)
-              }
-            >
-              {showPassword ? (
-                <EyeOff className="text-gray-400" />
-              ) : (
-                <Eye className="text-gray-400" />
-              )}
-            </button>
-
-          </div>
-
-        </div>
-
-        <div className="text-right">
-
-          <Link
-            to="/forgot-password"
-            className="text-emerald-400 hover:text-emerald-300"
+      <div className="mb-6">
+        <p className="text-sm text-slate-400 mb-3">Portal Mode</p>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedPortal("auto")}
+            className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${
+              selectedPortal === "auto"
+                ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+                : "border-slate-700 text-slate-400 hover:border-slate-500"
+            }`}
           >
-            Forgot Password?
-          </Link>
-
+            Auto Detect
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPortal("customer")}
+            className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${
+              selectedPortal === "customer"
+                ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+                : "border-slate-700 text-slate-400 hover:border-slate-500"
+            }`}
+          >
+            <User size={14} /> Customer
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPortal("restaurant")}
+            className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition flex items-center justify-center gap-1.5 ${
+              selectedPortal === "restaurant"
+                ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+                : "border-slate-700 text-slate-400 hover:border-slate-500"
+            }`}
+          >
+            <Store size={14} /> Owner
+          </button>
         </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-emerald-500 hover:bg-emerald-600 transition rounded-xl py-4 text-white font-semibold"
-        >
-          {loading ? "Logging In..." : "Continue"}
-        </button>
-
-      </form>
-
-      <div className="my-8 flex items-center">
-
-        <div className="flex-grow border-t border-gray-700"></div>
-
-        <span className="mx-4 text-gray-400 text-sm">
-          OR CONTINUE WITH
-        </span>
-
-        <div className="flex-grow border-t border-gray-700"></div>
-
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-
-        <button className="border border-slate-700 rounded-xl py-3 text-white hover:border-emerald-500 transition flex items-center justify-center gap-3">
-
-          <FaGoogle />
-
-          Google
-
-        </button>
-
-        <button className="border border-slate-700 rounded-xl py-3 text-white hover:border-emerald-500 transition flex items-center justify-center gap-3">
-
-          <FaMicrosoft />
-
-          Microsoft
-
-        </button>
-
-      </div>
+      <button
+        type="button"
+        disabled={loading}
+        onClick={handleGoogleLogin}
+        className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 transition rounded-xl py-4 text-white font-semibold flex items-center justify-center gap-3"
+      >
+        <FaGoogle />
+        {loading ? "Signing In..." : "Continue with Google"}
+      </button>
 
       <p className="text-center text-gray-400 mt-8">
-
-        Don't have an account?{" "}
-
-        <Link
-          to="/signup"
-          className="text-emerald-400"
-        >
+        New to RestaurantHub?{" "}
+        <Link to="/signup" className="text-emerald-400 hover:underline">
           Create Account
         </Link>
-
       </p>
-
     </div>
   );
 }

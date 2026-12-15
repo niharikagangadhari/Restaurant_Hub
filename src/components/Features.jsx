@@ -1,81 +1,74 @@
 import {
   UtensilsCrossed,
   CalendarCheck,
-  BrainCircuit,
+  Users,
   BarChart3,
-  Languages,
+  Heart,
   Bell,
 } from "lucide-react";
 
 const features = [
   {
     icon: <UtensilsCrossed size={40} />,
-    title: "Visual Digital Menu",
-    desc: "Browse menus with high-quality images and real-time food availability.",
+    title: "Live Digital Menus",
+    desc: "Browse up-to-date menus with categories, pricing, and real-time item availability.",
   },
   {
     icon: <CalendarCheck size={40} />,
-    title: "Smart Table Booking",
-    desc: "Reserve tables instantly with estimated waiting time and live availability.",
+    title: "Instant Table Booking",
+    desc: "Reserve tables in seconds and track live confirmation updates from the restaurant.",
   },
   {
-    icon: <BrainCircuit size={40} />,
-    title: "AI Recommendations",
-    desc: "Get personalized restaurant and food suggestions powered by AI.",
+    icon: <Heart size={40} />,
+    title: "Saved Favorites",
+    desc: "Bookmark your go-to dining spots and customize your cuisine and dietary preferences.",
   },
   {
     icon: <BarChart3 size={40} />,
     title: "Restaurant Analytics",
-    desc: "Owners receive detailed reports, sales insights, and customer trends.",
+    desc: "Owners monitor live orders, revenue, reservations, and table capacity in one portal.",
   },
   {
-    icon: <Languages size={40} />,
-    title: "Multi-language Menus",
-    desc: "Customers can view menus in multiple languages effortlessly.",
+    icon: <Users size={40} />,
+    title: "Staff Management",
+    desc: "Organize managers, chefs, waiters, and shifts directly from your restaurant dashboard.",
   },
   {
     icon: <Bell size={40} />,
-    title: "Live Notifications",
-    desc: "Receive instant updates about reservations and food availability.",
+    title: "Real-Time Order Sync",
+    desc: "Orders and reservation statuses update automatically across customer and owner views.",
   },
 ];
 
 export default function Features() {
   return (
-    <section className="bg-black text-white py-24">
-
+    <section id="features" className="bg-black text-white py-24">
       <div className="max-w-7xl mx-auto px-8">
-
         <h2 className="text-5xl font-bold text-center mb-16">
           Everything You Need
         </h2>
 
         <div className="grid md:grid-cols-3 gap-8">
-
-          {features.map((feature, index) => (
-
+          {features.map((feature) => (
             <div
-              key={index}
-              className="bg-gray-900 rounded-2xl p-8 hover:bg-green-500 hover:text-black transition duration-300"
+              key={feature.title}
+              className="group bg-gray-900 rounded-2xl p-8 hover:bg-green-500 hover:text-black transition duration-300"
             >
-              <div className="mb-6">{feature.icon}</div>
+              <div className="mb-6 text-green-400 group-hover:text-black">
+                {feature.icon}
+              </div>
 
               <h3 className="text-2xl font-semibold mb-4">
                 {feature.title}
               </h3>
 
-              <p className="text-gray-300 hover:text-black">
+              <p className="text-gray-300 group-hover:text-black">
                 {feature.desc}
               </p>
-
             </div>
-
           ))}
-
         </div>
-
       </div>
-
     </section>
   );
 }

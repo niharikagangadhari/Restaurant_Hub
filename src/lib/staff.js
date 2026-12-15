@@ -1,82 +1,71 @@
-import { supabase } from "./supabase";
-import { getRestaurantId } from "./menu";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore";
+import { auth, db, handleFirestoreError, OperationType } from "./firebase";
 
-export async function getStaff() {
-  const restaurantId = await getRestaurantId();
-
-  if (!restaurantId)
-    return {
-      data: [],
-      error: { message: "Restaurant not found" },
-    };
-
-  return await supabase
-    .from("staff")
-    .select("*")
-    .eq("restaurant_id", restaurantId)
-    .order("created_at");
-}
-
-export async function addStaff(employee) {
-  const restaurantId = await getRestaurantId();
-
-  if (!restaurantId)
-    return {
-      error: { message: "Restaurant not found" },
-    };
-
-  return await supabase
-    .from("staff")
-    .insert({
-      restaurant_id: restaurantId,
-      name: employee.name,
-      email: employee.email,
-      phone: employee.phone,
-      role: employee.role,
-      shift: employee.shift,
-      status: "Active",
-      temporary_password:
-        Math.random().toString(36).slice(-8),
-    });
-}
-
-export async function deleteStaff(id) {
-  return await supabase
-    .from("staff")
-    .delete()
-    .eq("id", id);
-}
-export async function addStaff(employee) {
-  const restaurantId = await getRestaurantId();
-
-  if (!restaurantId) {
-    return {
-      error: { message: "Restaurant not found" },
-    };
+export async function getStaffByRestaurant(restaurantId) {
+  if (!restaurantId) return [];
+  const path = `restaurants/${restaurantId}/staff`;
+  try {
+    const q = query(collection(db, "restaurants", restaurantId, "staff"), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
   }
+}
 
-  const tempPassword = Math.random()
-    .toString(36)
-    .slice(-8)
-    .toUpperCase();
+export async function addStaffMember(restaurantId, employee) {
+  const uid = auth.currentUser?.uid;
+  if (!uid || !restaurantId) throw new Error("Restaurant not found.");
+  const path = `restaurants/${restaurantId}/staff`;
 
-  const { data, error } = await supabase
-    .from("staff")
-    .insert({
-      restaurant_id: restaurantId,
-      name: employee.name,
-      email: employee.email,
-      phone: employee.phone,
-      role: employee.role,
-      shift: employee.shift,
-      status: "Active",
-      temporary_password: tempPassword,
-    })
-    .select()
-    .single();
-
-  return {
-    data,
-    error,
+  const payload = {
+    restaurantId,
+    ownerId: uid,
+    name: String(employee.name || "").trim().slice(0, 120),
+    email: String(employee.email || "").trim().slice(0, 200),
+    phone: String(employee.phone || "").trim().slice(0, 30),
+    role: employee.role || "Waiter",
+    shift: employee.shift || "Morning",
+    status: "Active",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
   };
+
+  try {
+    const ref = await addDoc(collection(db, "restaurants", restaurantId, "staff"), payload);
+    return { id: ref.id, ...payload };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateStaffMember(restaurantId, staffId, updates) {
+  const path = `restaurants/${restaurantId}/staff/${staffId}`;
+  try {
+    await updateDoc(doc(db, "restaurants", restaurantId, "staff", staffId), {
+      ...updates,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteStaffMember(restaurantId, staffId) {
+  const path = `restaurants/${restaurantId}/staff/${staffId}`;
+  try {
+    await deleteDoc(doc(db, "restaurants", restaurantId, "staff", staffId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }

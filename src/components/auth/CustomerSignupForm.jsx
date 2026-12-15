@@ -1,66 +1,36 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
+import { FaGoogle } from "react-icons/fa";
 import InputField from "./InputField";
-import PasswordInput from "./PasswordInput";
-import PasswordStrength from "./PasswordStrength";
+import { useAuth } from "../../context/AuthContext";
 
 export default function CustomerSignupForm() {
   const navigate = useNavigate();
+  const { signInWithGoogle } = useAuth();
 
-  const [form, setForm] = useState({
-    fullName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    agree: false,
-  });
-
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-
-    setForm({
-      ...form,
-      [name]: type === "checkbox" ? checked : value,
-    });
-  };
+  const [fullName, setFullName] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg("");
 
-    // Check Terms
-    if (!form.agree) {
-      alert("Please accept the Terms & Privacy Policy.");
+    if (!agree) {
+      setErrorMsg("Please accept the Terms & Privacy Policy to continue.");
       return;
     }
 
-    // Check Password Match
-    if (form.password !== form.confirmPassword) {
-      alert("Passwords do not match.");
-      return;
+    setLoading(true);
+    try {
+      await signInWithGoogle("customer", fullName || null);
+      navigate("/food-preferences");
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not create customer account.");
+    } finally {
+      setLoading(false);
     }
-
-    // Create User
-    const { data, error } = await supabase.auth.signUp({
-      email: form.email,
-      password: form.password,
-      options: {
-        data: {
-          full_name: form.fullName,
-          role : "customer",
-        },
-      },
-    });
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    console.log(data);
-
-    // Go to Success Page
-    navigate("/account-created");
   };
 
   return (
@@ -73,82 +43,49 @@ export default function CustomerSignupForm() {
         Create Your Customer Account
       </p>
 
+      {errorMsg && (
+        <div className="mb-5 bg-red-500/15 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 text-sm">
+          {errorMsg}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-5">
-
         <InputField
-          label="Full Name"
+          label="Display Name (optional)"
           name="fullName"
-          placeholder="Enter your name"
-          value={form.fullName}
-          onChange={handleChange}
+          placeholder="Uses your Google name if left blank"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
         />
 
-        <InputField
-          label="Email Address"
-          name="email"
-          type="email"
-          placeholder="Enter your email"
-          value={form.email}
-          onChange={handleChange}
-        />
-
-        <PasswordInput
-          label="Password"
-          name="password"
-          value={form.password}
-          onChange={handleChange}
-        />
-
-        <PasswordStrength password={form.password} />
-
-        <PasswordInput
-          label="Confirm Password"
-          name="confirmPassword"
-          value={form.confirmPassword}
-          onChange={handleChange}
-        />
-
-        <label className="flex items-center gap-3 text-slate-300">
+        <label className="flex items-center gap-3 text-slate-300 cursor-pointer">
           <input
             type="checkbox"
-            name="agree"
-            checked={form.agree}
-            onChange={handleChange}
-            className="w-5 h-5"
+            checked={agree}
+            onChange={(e) => setAgree(e.target.checked)}
+            className="w-5 h-5 accent-emerald-500"
           />
-          I agree to the Terms & Privacy Policy
+          I agree to the Terms &amp; Privacy Policy
         </label>
 
         <button
           type="submit"
-          className="w-full bg-emerald-500 hover:bg-emerald-600 transition rounded-xl py-3 text-lg font-semibold text-white"
+          disabled={loading}
+          className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 transition rounded-xl py-3.5 text-lg font-semibold text-white flex items-center justify-center gap-3"
         >
-          Create Customer Account
-        </button>
-
-        <div className="my-8 flex items-center">
-          <div className="flex-1 border-t border-slate-700"></div>
-          <span className="px-4 text-slate-400">OR</span>
-          <div className="flex-1 border-t border-slate-700"></div>
-        </div>
-
-        <button
-          type="button"
-          className="w-full border border-slate-600 rounded-xl py-3 text-white hover:bg-slate-800 transition"
-        >
-          Continue with Google
+          <FaGoogle />
+          {loading ? "Setting Up Account..." : "Continue with Google"}
         </button>
 
         <p className="text-center text-slate-400 mt-8">
           Already have an account?
           <span
             onClick={() => navigate("/login")}
-            className="text-emerald-400 cursor-pointer ml-2"
+            className="text-emerald-400 cursor-pointer ml-2 hover:underline"
           >
             Login
           </span>
         </p>
-
       </form>
     </div>
   );

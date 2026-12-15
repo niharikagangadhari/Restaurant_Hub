@@ -1,80 +1,74 @@
-import { supabase } from "./supabase";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import { db, handleFirestoreError, OperationType } from "./firebase";
 
-export async function getRestaurantId() {
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  console.log("User:", user);
-  console.log("User Error:", userError);
-
-  if (!user) {
-    console.log("No logged in user");
-    return null;
-  }
-
-  const { data, error } = await supabase
-    .from("restaurants")
-    .select("*")
-    .eq("owner_id", user.id);
-
-  console.log("Restaurant Query Result:", data);
-  console.log("Restaurant Query Error:", error);
-
-  if (error) return null;
-
-  if (!data || data.length === 0) {
-    console.log("No restaurant found");
-    return null;
-  }
-
-  return data[0].id;
-}
-
-export async function addMenuItem(item) {
-  const restaurantId = await getRestaurantId();
-
-  if (!restaurantId)
-    return {
-      error: {
-        message: "Restaurant not found",
-      },
-    };
-
-  return supabase
-    .from("menu_items")
-    .insert({
-      restaurant_id: restaurantId,
-      item_name: item.name,
-      description: item.description,
-      category: item.category,
-      price: Number(item.price),
-      prep_time: item.prepTime,
-      is_veg: item.type === "Veg",
-      available: item.available,
-      image_url: "",
-    })
-    .select();
-}
-
-export async function getMenuItems() {
-  const restaurantId = await getRestaurantId();
-
+export async function getMenuItemsByRestaurant(restaurantId) {
   if (!restaurantId) return [];
-
-  const { data } = await supabase
-    .from("menu_items")
-    .select("*")
-    .eq("restaurant_id", restaurantId)
-    .order("created_at");
-
-  return data || [];
+  const path = `restaurants/${restaurantId}/menu_items`;
+  try {
+    const q = query(
+      collection(db, "restaurants", restaurantId, "menu_items"),
+      where("restaurantId", "==", restaurantId),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
 }
 
-export async function deleteMenuItem(id) {
-  return supabase
-    .from("menu_items")
-    .delete()
-    .eq("id", id);
+export async function addMenuItem(restaurantId, item) {
+  if (!restaurantId) throw new Error("Restaurant not found. Save restaurant info first.");
+  const path = `restaurants/${restaurantId}/menu_items`;
+  const payload = {
+    restaurantId,
+    itemName: String(item.name || "").trim().slice(0, 120),
+    description: String(item.description || "").trim().slice(0, 500),
+    category: String(item.category || "Starters").trim().slice(0, 60),
+    price: Math.max(0, Math.min(100000, Number(item.price) || 0)),
+    prepTime: String(item.prepTime || "").trim().slice(0, 40),
+    isVeg: item.type === "Veg",
+    available: item.available !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const ref = await addDoc(collection(db, "restaurants", restaurantId, "menu_items"), payload);
+    return { id: ref.id, ...payload };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function toggleMenuItemAvailability(restaurantId, itemId, available) {
+  const path = `restaurants/${restaurantId}/menu_items/${itemId}`;
+  try {
+    await updateDoc(doc(db, "restaurants", restaurantId, "menu_items", itemId), {
+      available: Boolean(available),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteMenuItem(restaurantId, itemId) {
+  const path = `restaurants/${restaurantId}/menu_items/${itemId}`;
+  try {
+    await deleteDoc(doc(db, "restaurants", restaurantId, "menu_items", itemId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }

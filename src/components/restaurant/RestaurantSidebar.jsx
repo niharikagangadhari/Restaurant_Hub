@@ -4,20 +4,19 @@ import {
   Users,
   ClipboardList,
   CalendarDays,
-  Package,
   BarChart3,
-  Settings,
+  Store,
   LogOut,
 } from "lucide-react";
-
 import { NavLink, useNavigate } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../context/AuthContext";
 
 export default function RestaurantSidebar() {
   const navigate = useNavigate();
+  const { signOut } = useAuth();
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    await signOut();
     navigate("/login");
   }
 
@@ -48,41 +47,34 @@ export default function RestaurantSidebar() {
       icon: <CalendarDays size={20} />,
     },
     {
-      name: "Inventory",
-      path: "/inventory",
-      icon: <Package size={20} />,
-    },
-    {
       name: "Analytics",
       path: "/analytics",
       icon: <BarChart3 size={20} />,
     },
     {
-      name: "Settings",
-      path: "/restaurant-settings",
-      icon: <Settings size={20} />,
+      name: "Profile",
+      path: "/restaurant-info",
+      icon: <Store size={20} />,
     },
   ];
 
   return (
-    <aside className="w-72 bg-slate-900 border-r border-slate-800 flex flex-col p-6">
-
-      <div>
-
+    <aside className="w-72 bg-slate-900 border-r border-slate-800 flex flex-col p-6 shrink-0">
+      <button
+        type="button"
+        onClick={() => navigate("/")}
+        className="text-left"
+      >
         <h1 className="text-3xl font-bold text-emerald-400">
           RestaurantHub
         </h1>
-
         <p className="text-slate-400 mt-2">
           Restaurant Portal
         </p>
-
-      </div>
+      </button>
 
       <nav className="mt-10 flex-1 space-y-2">
-
         {menuItems.map((item) => (
-
           <NavLink
             key={item.name}
             to={item.path}
@@ -95,25 +87,19 @@ export default function RestaurantSidebar() {
             }
           >
             {item.icon}
-
             {item.name}
-
           </NavLink>
-
         ))}
-
       </nav>
 
       <button
+        type="button"
         onClick={handleLogout}
         className="flex items-center gap-4 text-red-400 hover:text-red-300 mt-8"
       >
         <LogOut size={20} />
-
         Logout
-
       </button>
-
     </aside>
   );
 }

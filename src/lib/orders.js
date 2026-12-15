@@ -1,62 +1,106 @@
-import { supabase } from "./supabase";
-import { getRestaurantId } from "./menu";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import { auth, db, handleFirestoreError, OperationType } from "./firebase";
 
-export async function getOrders() {
-  const restaurantId = await getRestaurantId();
+export async function createOrder(order) {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("Please sign in first.");
 
-  if (!restaurantId) {
-    return {
-      data: [],
-      error: {
-        message: "Restaurant not found",
-      },
-    };
+  const path = "orders";
+  const payload = {
+    restaurantId: String(order.restaurantId),
+    restaurantOwnerId: String(order.restaurantOwnerId),
+    restaurantName: String(order.restaurantName || "Restaurant").trim().slice(0, 120),
+    customerId: uid,
+    customerName: String(order.customerName || auth.currentUser?.displayName || "Guest").trim().slice(0, 120),
+    customerPhone: String(order.customerPhone || "").trim().slice(0, 30),
+    tableNumber: String(order.tableNumber || "Takeaway").trim().slice(0, 30),
+    itemsSummary: String(order.itemsSummary || "").trim().slice(0, 500),
+    total: Math.max(0, Math.min(1000000, Number(order.total) || 0)),
+    status: "Pending",
+    paymentStatus: order.paymentStatus === "Paid" ? "Paid" : "Pending",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const ref = await addDoc(collection(db, path), payload);
+    return { id: ref.id, ...payload };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
   }
-
-  return await supabase
-    .from("orders")
-    .select("*")
-    .eq("restaurant_id", restaurantId)
-    .order("created_at", { ascending: false });
 }
 
-export async function addOrder(order) {
-  const restaurantId = await getRestaurantId();
-
-  if (!restaurantId) {
-    return {
-      error: {
-        message: "Restaurant not found",
-      },
-    };
-  }
-
-  return await supabase
-    .from("orders")
-    .insert({
-      restaurant_id: restaurantId,
-      customer_name: order.customer_name,
-      customer_phone: order.customer_phone,
-      table_number: order.table_number,
-      total: order.total,
-      status: "Pending",
-      payment_status: "Pending",
-    })
-    .select();
+export function subscribeRestaurantOrders(ownerId, onData) {
+  if (!ownerId) return () => {};
+  const path = "orders";
+  const q = query(
+    collection(db, path),
+    where("restaurantOwnerId", "==", ownerId),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const rows = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      onData(rows);
+    },
+    (error) => handleFirestoreError(error, OperationType.LIST, path)
+  );
 }
 
-export async function updateOrderStatus(id, status) {
-  return await supabase
-    .from("orders")
-    .update({
-      status,
-    })
-    .eq("id", id);
+export async function getCustomerOrders(customerId = auth.currentUser?.uid) {
+  if (!customerId) return [];
+  const path = "orders";
+  try {
+    const q = query(
+      collection(db, path),
+      where("customerId", "==", customerId),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function updateOrderStatus(id, status, paymentStatus = null) {
+  const path = `orders/${id}`;
+  const updates = {
+    status,
+    updatedAt: serverTimestamp(),
+  };
+  if (paymentStatus) {
+    updates.paymentStatus = paymentStatus;
+  }
+  try {
+    await updateDoc(doc(db, "orders", id), updates);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 export async function deleteOrder(id) {
-  return await supabase
-    .from("orders")
-    .delete()
-    .eq("id", id);
+  const path = `orders/${id}`;
+  try {
+    await deleteDoc(doc(db, "orders", id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }
