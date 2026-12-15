@@ -1,135 +1,108 @@
-# 🍽️ Restaurant Hub
+# RestaurantHub
 
-Restaurant Hub is a modern full-stack restaurant management system designed to simplify restaurant operations while enhancing the customer experience.
+RestaurantHub is a two-sided restaurant discovery and operations app. Customers can explore restaurants, browse menus, place demo orders, save favorites, and request table reservations. Restaurant owners can manage their profile, menu, staff, incoming reservations, and orders.
 
-Built using **React**, **Vite**, **Tailwind CSS**, and **Supabase**, the platform provides separate interfaces for restaurant owners and customers.
+The project is built as a React web app with Firebase Authentication and Cloud Firestore. Firestore rules are included in [`firestore.rules`](firestore.rules).
 
----
+## Features
 
-## ✨ Features
+### For customers
 
-### 👨‍🍳 Restaurant Owner
+- Sign in with Google and choose a customer or restaurant-owner portal.
+- Browse published restaurants, search the directory, and filter by cuisine.
+- View restaurant details and available menu items.
+- Add menu items to an order and follow its status.
+- Request a table reservation and track its status.
+- Save favorite restaurants and update food preferences.
 
-- Restaurant Registration
-- Restaurant Dashboard
-- Menu Management
-- Staff Management
-- Order Management
-- Reservation Management
-- Analytics Dashboard
-- Real-time Database Integration using Supabase
+### For restaurant owners
 
-### 👤 Customer
+- Create and update a restaurant profile.
+- Add menu items, group them by category, and change availability.
+- Add staff members and update their active status.
+- Review reservations and accept, reject, complete, or remove them.
+- Track incoming orders and update their status.
+- View dashboard and analytics summaries.
 
-- Customer Registration & Login
-- Browse Restaurants
-- View Restaurant Details
-- Reserve Tables
-- View Reservations
-- Favorite Restaurants
+Reservation and order changes sync through Firestore listeners. The app does not process payments; payment status is demo workflow data.
 
----
+## Tech stack
 
-## 🛠 Tech Stack
-
-### Frontend
-
-- React.js
+- React 19 and React Router
 - Vite
 - Tailwind CSS
-- React Router
-- Lucide Icons
+- Firebase Authentication with Google sign-in
+- Cloud Firestore
+- Lucide React
 
-### Backend
+## Run locally
 
-- Supabase
-- PostgreSQL
-- Row Level Security (RLS)
-- Supabase Authentication
-- Supabase Realtime
+### Requirements
 
----
+- Node.js and npm
+- A Firebase project with Google sign-in enabled
+- A Cloud Firestore database whose database ID matches the app configuration
 
-## 📂 Project Structure
+### Setup
 
-```
-src/
-│
-├── components/
-├── context/
-├── lib/
-├── pages/
-├── assets/
-│
-├── App.jsx
-├── main.jsx
-├── App.css
-└── index.css
-```
+1. Clone the repository and install packages:
 
----
+   ```bash
+   git clone https://github.com/niharikagangadhari/Restaurant_Hub.git
+   cd Restaurant_Hub
+   npm install
+   ```
 
-## 🚀 Installation
+2. Configure the Firebase web app in `firebase-applet-config.json`. The app reads the Firebase project settings and `firestoreDatabaseId` from this file. For your own Firebase project, replace the values with that project's web app configuration and create a Firestore database with the matching ID.
 
-Clone the repository
+3. In Firebase Console, enable **Authentication → Google** and add your local development host to the authorized domains.
+
+4. Publish the contents of `firestore.rules` to the configured Firestore database. The rules require verified accounts and restrict private data and write actions by ownership. Deploy rules before using the app; the client configuration does not publish them automatically.
+
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+   Open the local URL printed by Vite (the project defaults to port `3000`).
+
+## Try the demo flow
+
+1. Sign in with Google and choose the customer or owner portal.
+2. Open **Restaurants** and choose **Load Sample Restaurants** to add sample listings to the directory.
+3. Open a restaurant to browse its details and menu. Owners can add menu items from **Menu**.
+4. Submit a reservation or place a demo order as a customer.
+5. Switch to the restaurant-owner account that owns the listing to review the reservation or update the order status.
+
+Sample listings are written to the configured Firestore database, so they persist beyond the current browser session.
+
+## Firestore data and access
+
+- `users/{uid}` stores the signed-in user's profile and preferences.
+- `users/{uid}/favorites/{restaurantId}` stores that user's saved restaurants.
+- `restaurants/{restaurantId}` stores the public restaurant listing.
+- `restaurants/{restaurantId}/private/contact` stores owner contact details.
+- `restaurants/{restaurantId}/menu_items/{itemId}` stores menu items.
+- `restaurants/{restaurantId}/staff/{staffId}` stores the restaurant's staff directory.
+- `reservations/{reservationId}` and `orders/{orderId}` store customer and restaurant workflows.
+
+The rules in `firestore.rules` deny access by default, then grant access based on the signed-in user and restaurant ownership. Customers can access their own reservations and orders; restaurant owners can manage records associated with their restaurant. Review and publish these rules in the Firebase project used for deployment.
+
+## Available commands
 
 ```bash
-git clone <repository-url>
+npm run dev      # Start the Vite development server
+npm run build    # Create a production build in dist/
+npm run preview  # Preview the production build locally
+npm run lint     # Run ESLint
 ```
 
-Install dependencies
+## Current scope
 
-```bash
-npm install
-```
+RestaurantHub is a prototype for restaurant discovery and day-to-day reservation and order workflows. It has no payment gateway, and sample restaurants are illustrative data. A hosted demo is not currently linked from this repository.
 
-Run the development server
+## Author
 
-```bash
-npm run dev
-```
-
----
-
-## 🔑 Environment Variables
-
-Create a `.env` file in the root directory.
-
-```
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
----
-
-## 📊 Modules
-
-- Authentication
-- Restaurant Registration
-- Customer Registration
-- Restaurant Dashboard
-- Menu Management
-- Staff Management
-- Orders
-- Reservations
-- Analytics
-
----
-
-## 🎯 Future Enhancements
-
-- Online Food Ordering
-- Payment Gateway Integration
-- AI-powered Recommendations
-- QR Code Menu
-- Inventory Management
-- Customer Loyalty Program
-- Email & SMS Notifications
-
----
-
-## 👩‍💻 Developed By
-
-**G. Niharika**
-
+G. Niharika  
 Institute of Aeronautical Engineering (IARE)
